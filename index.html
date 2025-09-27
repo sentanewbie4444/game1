@@ -1,264 +1,501 @@
-import React, { useState, useEffect, useRef } from 'react';
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>반응 시간 훈련 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-const ReactionTimeGame = () => {
-  const [gameState, setGameState] = useState('ready'); // 'ready', 'waiting', 'react', 'result', 'tooEarly'
-  const [reactionTime, setReactionTime] = useState(0);
-  const [reactionTimes, setReactionTimes] = useState([]);
-  const [round, setRound] = useState(0);
-  const [averageTime, setAverageTime] = useState(0);
-  const [bestTime, setBestTime] = useState(null);
-  const startTimeRef = useRef(null);
-  const timeoutRef = useRef(null);
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
 
-  const maxRounds = 5;
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
 
-  const startGame = () => {
-    setGameState('waiting');
-    setReactionTime(0);
-    
-    // 2-6초 사이의 랜덤한 시간 후에 신호 표시
-    const randomDelay = Math.random() * 4000 + 2000;
-    
-    timeoutRef.current = setTimeout(() => {
-      setGameState('react');
-      startTimeRef.current = Date.now();
-    }, randomDelay);
-  };
+        .game-area {
+            width: 100%;
+            height: 300px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
 
-  const handleClick = () => {
-    if (gameState === 'waiting') {
-      // 너무 일찍 클릭한 경우
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-      setGameState('tooEarly');
-      return;
-    }
-    
-    if (gameState === 'react') {
-      // 반응 시간 계산
-      const endTime = Date.now();
-      const reaction = endTime - startTimeRef.current;
-      setReactionTime(reaction);
-      
-      // 기록 업데이트
-      const newReactionTimes = [...reactionTimes, reaction];
-      setReactionTimes(newReactionTimes);
-      
-      // 최고 기록 업데이트
-      if (bestTime === null || reaction < bestTime) {
-        setBestTime(reaction);
-      }
-      
-      // 평균 계산
-      const average = newReactionTimes.reduce((sum, time) => sum + time, 0) / newReactionTimes.length;
-      setAverageTime(average);
-      
-      setRound(round + 1);
-      setGameState('result');
-    }
-  };
+        .game-area:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
 
-  const nextRound = () => {
-    if (round < maxRounds) {
-      startGame();
-    } else {
-      setGameState('finished');
-    }
-  };
+        .game-area:hover:before {
+            transform: translateX(100%);
+        }
 
-  const resetGame = () => {
-    setGameState('ready');
-    setReactionTimes([]);
-    setRound(0);
-    setReactionTime(0);
-    setAverageTime(0);
-    setBestTime(null);
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-  };
+        .game-text {
+            color: white;
+            z-index: 1;
+            position: relative;
+        }
 
-  const getStateColor = () => {
-    switch (gameState) {
-      case 'ready':
-        return 'bg-blue-500';
-      case 'waiting':
-        return 'bg-red-500';
-      case 'react':
-        return 'bg-green-500';
-      case 'result':
-        return 'bg-yellow-500';
-      case 'tooEarly':
-        return 'bg-orange-500';
-      case 'finished':
-        return 'bg-purple-500';
-      default:
-        return 'bg-gray-500';
-    }
-  };
+        .game-title {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
 
-  const getReactionFeedback = (time) => {
-    if (time < 200) return { text: '번개처럼 빨라요! ⚡', color: 'text-green-600' };
-    if (time < 300) return { text: '매우 빨라요! 🔥', color: 'text-blue-600' };
-    if (time < 400) return { text: '빨라요! 👍', color: 'text-green-500' };
-    if (time < 500) return { text: '좋아요! 😊', color: 'text-yellow-600' };
-    return { text: '연습하면 더 빨라져요! 💪', color: 'text-orange-600' };
-  };
+        .game-subtitle {
+            font-size: 1em;
+            opacity: 0.9;
+        }
 
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4">
-      <div className="max-w-md w-full text-center">
-        <h1 className="text-3xl font-bold mb-6 text-gray-800">반응 시간 훈련 게임</h1>
+        /* 게임 상태별 색상 */
+        .state-ready { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .state-waiting { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .state-react { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); }
+        .state-result { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); }
+        .state-too-early { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); }
+        .state-finished { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); }
+
+        .stats-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 5px 0;
+        }
+
+        .stat-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .best-time {
+            color: #28a745 !important;
+        }
+
+        .history-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .history-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .history-times {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .time-chip {
+            background: #e9ecef;
+            color: #495057;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .time-chip.best {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .btn-purple { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+
+        .instructions {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .instructions h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+
+        .feedback {
+            font-size: 1.2em;
+            margin-top: 10px;
+        }
+
+        .feedback.excellent { color: #28a745; }
+        .feedback.very-good { color: #007bff; }
+        .feedback.good { color: #28a745; }
+        .feedback.ok { color: #ffc107; }
+        .feedback.practice { color: #fd7e14; }
+
+        @media (max-width: 600px) {
+            .game-container {
+                margin: 10px;
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .game-area {
+                height: 250px;
+            }
+            
+            .game-title {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>⚡ 반응 시간 훈련 게임</h1>
         
-        {/* 게임 영역 */}
-        <div 
-          className={`w-full h-64 ${getStateColor()} rounded-lg cursor-pointer transition-colors duration-300 flex items-center justify-center mb-6`}
-          onClick={handleClick}
-        >
-          <div className="text-white text-center">
-            {gameState === 'ready' && (
-              <div>
-                <div className="text-2xl font-bold mb-2">시작하기</div>
-                <div className="text-sm">클릭하여 게임을 시작하세요</div>
-              </div>
-            )}
-            {gameState === 'waiting' && (
-              <div>
-                <div className="text-2xl font-bold mb-2">대기 중...</div>
-                <div className="text-sm">화면이 초록색으로 바뀔 때까지 기다리세요</div>
-              </div>
-            )}
-            {gameState === 'react' && (
-              <div>
-                <div className="text-3xl font-bold mb-2">지금 클릭!</div>
-                <div className="text-sm">빠르게 클릭하세요!</div>
-              </div>
-            )}
-            {gameState === 'result' && (
-              <div>
-                <div className="text-2xl font-bold mb-2">{reactionTime}ms</div>
-                <div className={`text-sm ${getReactionFeedback(reactionTime).color}`}>
-                  {getReactionFeedback(reactionTime).text}
-                </div>
-              </div>
-            )}
-            {gameState === 'tooEarly' && (
-              <div>
-                <div className="text-2xl font-bold mb-2">너무 빨라요!</div>
-                <div className="text-sm">신호를 기다린 후 클릭하세요</div>
-              </div>
-            )}
-            {gameState === 'finished' && (
-              <div>
-                <div className="text-2xl font-bold mb-2">게임 완료!</div>
-                <div className="text-sm">훌륭한 훈련이었습니다!</div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 게임 정보 */}
-        <div className="bg-white rounded-lg p-4 mb-4 shadow-md">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-gray-600">라운드:</span>
-            <span className="font-bold">{round} / {maxRounds}</span>
-          </div>
-          
-          {averageTime > 0 && (
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-gray-600">평균 반응 시간:</span>
-              <span className="font-bold">{Math.round(averageTime)}ms</span>
+        <div id="gameArea" class="game-area state-ready">
+            <div class="game-text">
+                <div class="game-title">시작하기</div>
+                <div class="game-subtitle">클릭하여 게임을 시작하세요</div>
             </div>
-          )}
-          
-          {bestTime && (
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-gray-600">최고 기록:</span>
-              <span className="font-bold text-green-600">{bestTime}ms</span>
+        </div>
+
+        <div id="statsContainer" class="stats-container" style="display: none;">
+            <div class="stat-row">
+                <span class="stat-label">라운드:</span>
+                <span class="stat-value" id="roundDisplay">0 / 5</span>
             </div>
-          )}
-        </div>
-
-        {/* 기록 히스토리 */}
-        {reactionTimes.length > 0 && (
-          <div className="bg-gray-50 rounded-lg p-4 mb-4">
-            <h3 className="font-bold mb-2 text-gray-700">반응 시간 기록</h3>
-            <div className="flex flex-wrap gap-2">
-              {reactionTimes.map((time, index) => (
-                <span 
-                  key={index} 
-                  className={`px-2 py-1 rounded text-sm ${
-                    time === bestTime ? 'bg-green-200 text-green-800' : 'bg-gray-200 text-gray-700'
-                  }`}
-                >
-                  {time}ms
-                </span>
-              ))}
+            <div class="stat-row" id="averageRow" style="display: none;">
+                <span class="stat-label">평균 반응 시간:</span>
+                <span class="stat-value" id="averageTime">0ms</span>
             </div>
-          </div>
-        )}
-
-        {/* 버튼들 */}
-        <div className="space-y-3">
-          {gameState === 'ready' && (
-            <button 
-              onClick={startGame}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition-colors"
-            >
-              게임 시작
-            </button>
-          )}
-          
-          {(gameState === 'result' || gameState === 'tooEarly') && round < maxRounds && (
-            <button 
-              onClick={nextRound}
-              className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition-colors"
-            >
-              다음 라운드
-            </button>
-          )}
-          
-          {gameState === 'tooEarly' && (
-            <button 
-              onClick={startGame}
-              className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg transition-colors"
-            >
-              다시 시도
-            </button>
-          )}
-          
-          {(gameState === 'finished' || round >= maxRounds) && (
-            <button 
-              onClick={resetGame}
-              className="w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg transition-colors"
-            >
-              새 게임 시작
-            </button>
-          )}
+            <div class="stat-row" id="bestRow" style="display: none;">
+                <span class="stat-label">최고 기록:</span>
+                <span class="stat-value best-time" id="bestTime">0ms</span>
+            </div>
         </div>
 
-        {/* 게임 설명 */}
-        <div className="mt-6 text-sm text-gray-600 bg-gray-50 rounded-lg p-4">
-          <h4 className="font-bold mb-2">게임 방법:</h4>
-          <ul className="text-left space-y-1">
-            <li>• 빨간 화면에서 기다리세요</li>
-            <li>• 초록색으로 바뀌면 즉시 클릭하세요</li>
-            <li>• 너무 일찍 클릭하면 안됩니다</li>
-            <li>• 5라운드 동안 최고 기록에 도전하세요</li>
-          </ul>
+        <div id="historyContainer" class="history-container" style="display: none;">
+            <div class="history-title">반응 시간 기록</div>
+            <div class="history-times" id="historyTimes"></div>
         </div>
-      </div>
+
+        <div id="buttonContainer">
+            <button id="mainButton" class="btn btn-primary">게임 시작</button>
+        </div>
+
+        <div class="instructions">
+            <h4>🎮 게임 방법:</h4>
+            <ul>
+                <li>• 빨간 화면에서 기다리세요</li>
+                <li>• 초록색으로 바뀌면 즉시 클릭하세요</li>
+                <li>• 너무 일찍 클릭하면 안됩니다</li>
+                <li>• 5라운드 동안 최고 기록에 도전하세요</li>
+                <li>• 일반적으로 200-300ms가 좋은 반응 시간입니다</li>
+            </ul>
+        </div>
     </div>
-  );
-};
 
-export default ReactionTimeGame;
+    <script>
+        class ReactionTimeGame {
+            constructor() {
+                this.gameState = 'ready';
+                this.reactionTimes = [];
+                this.round = 0;
+                this.maxRounds = 5;
+                this.startTime = null;
+                this.timeout = null;
+                this.bestTime = null;
+                
+                this.gameArea = document.getElementById('gameArea');
+                this.mainButton = document.getElementById('mainButton');
+                this.statsContainer = document.getElementById('statsContainer');
+                this.historyContainer = document.getElementById('historyContainer');
+                
+                this.initEventListeners();
+            }
+            
+            initEventListeners() {
+                this.gameArea.addEventListener('click', () => this.handleGameAreaClick());
+                this.mainButton.addEventListener('click', () => this.handleButtonClick());
+            }
+            
+            handleGameAreaClick() {
+                if (this.gameState === 'waiting') {
+                    this.handleTooEarly();
+                } else if (this.gameState === 'react') {
+                    this.handleReaction();
+                }
+            }
+            
+            handleButtonClick() {
+                switch (this.gameState) {
+                    case 'ready':
+                        this.startGame();
+                        break;
+                    case 'result':
+                    case 'tooEarly':
+                        if (this.round < this.maxRounds) {
+                            this.startGame();
+                        }
+                        break;
+                    case 'finished':
+                        this.resetGame();
+                        break;
+                }
+            }
+            
+            startGame() {
+                this.gameState = 'waiting';
+                this.updateDisplay();
+                this.statsContainer.style.display = 'block';
+                
+                // 2-6초 사이의 랜덤한 시간
+                const randomDelay = Math.random() * 4000 + 2000;
+                
+                this.timeout = setTimeout(() => {
+                    this.gameState = 'react';
+                    this.startTime = Date.now();
+                    this.updateDisplay();
+                }, randomDelay);
+            }
+            
+            handleTooEarly() {
+                clearTimeout(this.timeout);
+                this.gameState = 'tooEarly';
+                this.updateDisplay();
+            }
+            
+            handleReaction() {
+                const reactionTime = Date.now() - this.startTime;
+                this.reactionTimes.push(reactionTime);
+                this.round++;
+                
+                if (this.bestTime === null || reactionTime < this.bestTime) {
+                    this.bestTime = reactionTime;
+                }
+                
+                this.gameState = 'result';
+                this.updateDisplay(reactionTime);
+                this.updateStats();
+                this.updateHistory();
+                
+                if (this.round >= this.maxRounds) {
+                    setTimeout(() => {
+                        this.gameState = 'finished';
+                        this.updateDisplay();
+                    }, 2000);
+                }
+            }
+            
+            updateDisplay(reactionTime = null) {
+                const gameText = this.gameArea.querySelector('.game-text');
+                const title = gameText.querySelector('.game-title');
+                const subtitle = gameText.querySelector('.game-subtitle');
+                
+                // 상태별 클래스 업데이트
+                this.gameArea.className = `game-area state-${this.gameState.replace('_', '-')}`;
+                
+                switch (this.gameState) {
+                    case 'ready':
+                        title.textContent = '시작하기';
+                        subtitle.textContent = '클릭하여 게임을 시작하세요';
+                        this.mainButton.textContent = '게임 시작';
+                        this.mainButton.className = 'btn btn-primary';
+                        break;
+                        
+                    case 'waiting':
+                        title.textContent = '대기 중...';
+                        subtitle.textContent = '화면이 초록색으로 바뀔 때까지 기다리세요';
+                        this.mainButton.style.display = 'none';
+                        break;
+                        
+                    case 'react':
+                        title.textContent = '지금 클릭!';
+                        subtitle.textContent = '빠르게 클릭하세요!';
+                        break;
+                        
+                    case 'result':
+                        title.textContent = `${reactionTime}ms`;
+                        const feedback = this.getReactionFeedback(reactionTime);
+                        subtitle.innerHTML = `<span class="feedback ${feedback.class}">${feedback.text}</span>`;
+                        
+                        if (this.round < this.maxRounds) {
+                            this.mainButton.textContent = '다음 라운드';
+                            this.mainButton.className = 'btn btn-success';
+                            this.mainButton.style.display = 'block';
+                        }
+                        break;
+                        
+                    case 'tooEarly':
+                        title.textContent = '너무 빨라요!';
+                        subtitle.textContent = '신호를 기다린 후 클릭하세요';
+                        this.mainButton.textContent = '다시 시도';
+                        this.mainButton.className = 'btn btn-warning';
+                        this.mainButton.style.display = 'block';
+                        break;
+                        
+                    case 'finished':
+                        title.textContent = '게임 완료!';
+                        subtitle.textContent = '훌륭한 훈련이었습니다! 🎉';
+                        this.mainButton.textContent = '새 게임 시작';
+                        this.mainButton.className = 'btn btn-purple';
+                        this.mainButton.style.display = 'block';
+                        break;
+                }
+            }
+            
+            getReactionFeedback(time) {
+                if (time < 200) return { text: '번개처럼 빨라요! ⚡', class: 'excellent' };
+                if (time < 300) return { text: '매우 빨라요! 🔥', class: 'very-good' };
+                if (time < 400) return { text: '빨라요! 👍', class: 'good' };
+                if (time < 500) return { text: '좋아요! 😊', class: 'ok' };
+                return { text: '연습하면 더 빨라져요! 💪', class: 'practice' };
+            }
+            
+            updateStats() {
+                document.getElementById('roundDisplay').textContent = `${this.round} / ${this.maxRounds}`;
+                
+                if (this.reactionTimes.length > 0) {
+                    const average = this.reactionTimes.reduce((sum, time) => sum + time, 0) / this.reactionTimes.length;
+                    document.getElementById('averageTime').textContent = `${Math.round(average)}ms`;
+                    document.getElementById('averageRow').style.display = 'flex';
+                }
+                
+                if (this.bestTime !== null) {
+                    document.getElementById('bestTime').textContent = `${this.bestTime}ms`;
+                    document.getElementById('bestRow').style.display = 'flex';
+                }
+            }
+            
+            updateHistory() {
+                if (this.reactionTimes.length > 0) {
+                    const historyTimes = document.getElementById('historyTimes');
+                    historyTimes.innerHTML = '';
+                    
+                    this.reactionTimes.forEach((time, index) => {
+                        const chip = document.createElement('span');
+                        chip.className = `time-chip ${time === this.bestTime ? 'best' : ''}`;
+                        chip.textContent = `${time}ms`;
+                        historyTimes.appendChild(chip);
+                    });
+                    
+                    this.historyContainer.style.display = 'block';
+                }
+            }
+            
+            resetGame() {
+                this.gameState = 'ready';
+                this.reactionTimes = [];
+                this.round = 0;
+                this.bestTime = null;
+                this.startTime = null;
+                
+                if (this.timeout) {
+                    clearTimeout(this.timeout);
+                }
+                
+                this.statsContainer.style.display = 'none';
+                this.historyContainer.style.display = 'none';
+                document.getElementById('averageRow').style.display = 'none';
+                document.getElementById('bestRow').style.display = 'none';
+                
+                this.updateDisplay();
+            }
+        }
+        
+        // 게임 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            new ReactionTimeGame();
+        });
+    </script>
+</body>
+</html>
